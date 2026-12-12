@@ -11,7 +11,8 @@ RG="${GIT_SAFE_REAL_GIT:-/usr/bin/git}"
 fail=0
 n=0
 t() { # t B|P args...
-  exp=$1; shift
+  exp=$1
+  shift
   n=$((n + 1))
   out=$("$W" "$@" 2>&1 | head -1)
   if [ "$exp" = B ]; then
@@ -383,7 +384,8 @@ rm -r "$ED"
 
 echo "== BUILTINS sync with installed git =="
 n=$((n + 1))
-bout=$(python3 - "$ROOT/internal/guard/spec.go" <<'PYEOF'
+_bout_file=$(mktemp)
+python3 - "$ROOT/internal/guard/spec.go" <<'PYEOF' >"$_bout_file"
 import os, re, subprocess, sys
 data = open(sys.argv[1]).read()
 m = re.search(r'builtinsStr = "([^"]+)"', data)
@@ -394,7 +396,8 @@ real = set(subprocess.run([real_git, "--list-cmds=main,others"], capture_output=
 diff = listed.symmetric_difference(real)
 print("OK" if not diff else "DIFF " + ",".join(sorted(diff)))
 PYEOF
-)
+bout=$(cat "$_bout_file")
+rm -f "$_bout_file"
 if [ "$bout" != OK ]; then
   if [ "${GIT_SAFE_STRICT_BUILTINS:-0}" = 1 ]; then
     echo "FAIL(BUILTINS drift) $bout"
@@ -419,7 +422,8 @@ $RG tag v1
 printf 'dirty\n' >f.txt
 rk() {
   n=$((n + 1))
-  desc=$1; shift
+  desc=$1
+  shift
   out=$("$W" "$@" 2>&1)
   rc=$?
   case "$out" in "blocked destructive:"*) [ "$rc" = 1 ] || {
