@@ -1,0 +1,6 @@
+# Built binary (make build / make install)
+/git
+
+# Test and release artifacts
+.testbin/
+dist/
